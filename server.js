@@ -15,8 +15,8 @@ app.use(
   cors({
     origin: [
       "chrome-extension://*",
-      "https://tuneswap.app",
-      "https://analytics.tuneswap.app",
+      "https://tuneswap.xyz",
+      "https://analytics.tuneswap.xyz",
     ],
   })
 );
