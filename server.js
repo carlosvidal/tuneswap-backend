@@ -17,6 +17,7 @@ app.use(
       "chrome-extension://*",
       "https://tuneswap.xyz",
       "https://analytics.tuneswap.xyz",
+      "https://tuneswap.netlify.app",
     ],
   })
 );
