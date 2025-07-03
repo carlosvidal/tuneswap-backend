@@ -7,6 +7,7 @@ const { MongoClient } = require("mongodb");
 require("dotenv").config();
 
 const app = express();
+app.set('trust proxy', 1); // Confía en el primer proxy (Vercel)
 const PORT = process.env.PORT || 3000;
 
 // Middleware
@@ -31,17 +32,17 @@ const limiter = rateLimit({
 });
 app.use("/analytics", limiter);
 
-// Database connection
-let db;
-MongoClient.connect(
-  process.env.MONGODB_URI || "mongodb://localhost:27017/tuneswap",
-  {
-    useUnifiedTopology: true,
+// Database connection para serverless
+let db = null;
+let client = null;
+async function getDb() {
+  if (db) return db;
+  if (!client) {
+    client = await MongoClient.connect(process.env.MONGODB_URI, { useUnifiedTopology: true });
   }
-).then((client) => {
-  console.log("Connected to MongoDB");
-  db = client.db("tuneswap_analytics");
-});
+  db = client.db('tuneswap_analytics');
+  return db;
+}
 
 // Analytics endpoints
 app.post("/analytics", async (req, res) => {
@@ -57,6 +58,7 @@ app.post("/analytics", async (req, res) => {
     eventData.serverTimestamp = new Date();
 
     // Store in database
+    const db = await getDb();
     await db.collection("events").insertOne(eventData);
 
     // Update user analytics in real-time
@@ -110,6 +112,7 @@ app.get("/analytics/usage", async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
 
+    const db = await getDb();
     const usageData = await db
       .collection("events")
       .aggregate([
@@ -154,6 +157,7 @@ app.get("/analytics/usage", async (req, res) => {
 // Get geographic distribution
 app.get("/analytics/geography", async (req, res) => {
   try {
+    const db = await getDb();
     const geoData = await db
       .collection("events")
       .aggregate([
@@ -188,6 +192,7 @@ app.get("/analytics/geography", async (req, res) => {
 // Helper functions
 async function updateUserAnalytics(eventData) {
   try {
+    const db = await getDb();
     await db.collection("users").updateOne(
       { userId: eventData.userId },
       {
@@ -209,14 +214,17 @@ async function updateUserAnalytics(eventData) {
 }
 
 async function getTotalUsers() {
+  const db = await getDb();
   return await db.collection("users").countDocuments();
 }
 
 async function getTotalConversions() {
+  const db = await getDb();
   return await db.collection("events").countDocuments({ event: "conversion" });
 }
 
 async function getDailyConversions() {
+  const db = await getDb();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -227,6 +235,7 @@ async function getDailyConversions() {
 }
 
 async function getTopSongs() {
+  const db = await getDb();
   return await db
     .collection("events")
     .aggregate([
@@ -259,6 +268,7 @@ async function getTopSongs() {
 }
 
 async function getTopWebsites() {
+  const db = await getDb();
   return await db
     .collection("events")
     .aggregate([
@@ -291,6 +301,7 @@ async function getTopWebsites() {
 }
 
 async function getSuccessRate() {
+  const db = await getDb();
   const totalConversions = await db
     .collection("events")
     .countDocuments({ event: "conversion" });
@@ -305,6 +316,7 @@ async function getSuccessRate() {
 }
 
 async function getRealtimeActivity() {
+  const db = await getDb();
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
   return await db
