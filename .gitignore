@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+*.log
+.env
+package-lock.json
+yarn.lock
+dist/
+build/
+.vercel
+.env.local
+.env.production
+coverage/
+*.tgz
+*.tar.gz
